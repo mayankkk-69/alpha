@@ -1,0 +1,10 @@
+# PC Command Center — Apache Access Hardening
+Options -Indexes
+
+# Block direct HTTP access to internal PHP helpers, SQL schemas, and dotfiles
+<FilesMatch "^(\.env.*|config\.php|db\.php|auth\.php|schema\.sql)$">
+    Require all denied
+</FilesMatch>
+
+# Block direct access to uploaded releases (must go through update.php)
+RedirectMatch 403 ^.*/releases/.*$

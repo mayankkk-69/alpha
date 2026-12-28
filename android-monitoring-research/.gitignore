@@ -1,0 +1,29 @@
+# Secrets & local environment files (keep .env.example)
+.env
+**/.env
+.env.local
+.env.*.local
+!.env.example
+
+# Compiled binaries with baked secrets, runtime state, & backups/logs
+frontend/releases/
+monitor/*.exe
+monitor/*.vbs
+monitor/*.bak
+monitor/*.new
+monitor/*.log
+monitor/__pycache__/
+agent.json
+
+# Dependencies
+node_modules/
+frontend/node_modules/
+vendor/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
