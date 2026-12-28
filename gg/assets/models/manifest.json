@@ -1,0 +1,97 @@
+{
+  "vehicle": {
+    "auto": null,
+    "bike": "GLB/kawasaki_ninja_h2r____super_bike_3d_model.glb",
+    "scooter": null,
+    "toto": "GLB/free_zuk_3d_model.glb",
+    "car": "GLB/bmw_m4_widebody__www.vecarz.com.glb",
+    "police_suv": "GLB/2013_bentley_continental_gt_v8_-_patrol.glb"
+  },
+  "vehicle_meta": {
+    "bike": { "rotYDeg": 180, "len": 2.45 },
+    "car": { "rotYDeg": 180, "len": 4.3 },
+    "toto": { "rotYDeg": 180, "len": 3.25 },
+    "police_suv": { "rotYDeg": 180, "len": 4.35 }
+  },
+  "vehicle_variants": {
+    "car": [
+      { "id": "bmw_m4_widebody", "name": "BMW M4 Widebody", "path": "GLB/bmw_m4_widebody__www.vecarz.com.glb", "rotYDeg": 180, "len": 4.3 },
+      { "id": "porsche_911_gt3", "name": "Porsche 911 GT3", "path": "GLB/porsche_911_gt3.glb", "rotYDeg": 180, "len": 4.25 },
+      { "id": "ferrari_sf90_xx", "name": "Ferrari SF90 XX", "path": "GLB/ferrari_sf90_xx__www.vecarz.com.glb", "rotYDeg": 180, "len": 4.35 },
+      { "id": "bmw_m4_g82", "name": "BMW M4 G82 Custom", "path": "GLB/bmw_m4_g82_custom_2.0__rt3x.glb", "rotYDeg": 180, "len": 4.3 },
+      { "id": "bmw_m3_comp", "name": "BMW M3 Competition", "path": "GLB/bmw_m3_competition.glb", "rotYDeg": 180, "len": 4.3 },
+      { "id": "bmw_m4_csl", "name": "BMW M4 CSL", "path": "GLB/bmw_m4csl.glb", "rotYDeg": 180, "len": 4.3 },
+      { "id": "bentley_gt3", "name": "Bentley GT3", "path": "GLB/bentley_continental_gt3_2020__vuckyz__vecarz.glb", "rotYDeg": 180, "len": 4.35 }
+    ],
+    "bike": [
+      { "id": "ninja_h2r", "name": "Kawasaki Ninja H2R", "path": "GLB/kawasaki_ninja_h2r____super_bike_3d_model.glb", "rotYDeg": 180, "len": 2.45 },
+      { "id": "tron_moto", "name": "Tron Moto SDC", "path": "GLB/tron_moto_sdc__free.glb", "rotYDeg": 180, "len": 2.5 }
+    ]
+  },
+  "pedestrian": {
+    "civilian_a": "GLB/3d_anime_character_girl_for_blender_c1.glb",
+    "civilian_b": "GLB/3d_anime_character_girl_for_blender_c1.glb",
+    "bot_legs": "GLB/Robot Enemy Legs.glb",
+    "bot_legs_gun": "GLB/Robot Enemy Legs Gun.glb",
+    "bot_large": "GLB/Robot Enemy Large.glb",
+    "bot_large_gun": "GLB/Robot Enemy Large Gun.glb",
+    "bot_flying": "GLB/Robot Enemy Flying.glb",
+    "bot_flying_gun": "GLB/Robot Enemy Flying Gun.glb"
+  },
+  "character": {
+    "priestess": "GLB/black-ponytail_priestess_-_image_to_stl.glb"
+  },
+  "building": {
+    "shop_block": null,
+    "skyscraper": null
+  },
+  "prop": {
+    "chai_stall": null,
+    "bus_stop": null,
+    "streetlight": "GLB/Streetlight.glb",
+    "streetlight_alt": "GLB/Streetlight-Wp6Eh4r9VX.glb",
+    "ac_unit": "GLB/Air Conditioner.glb",
+    "ac_side": "GLB/Air Conditioner-0MdE89Ijtt.glb",
+    "ac_stacked": "GLB/Ac Stacked.glb",
+    "antenna": "GLB/Antenna.glb",
+    "antenna_alt": "GLB/Antenna-OuHQCigiUR.glb",
+    "water_tank": "GLB/Tank.glb",
+    "tv_tower": "GLB/TV Tower.glb",
+    "tv_1": "GLB/TV.glb",
+    "tv_2": "GLB/TV-mBGTVozH1u.glb",
+    "cyber_signs": "GLB/Cyberpunk Signs.glb",
+    "pipe": "GLB/Pipe.glb",
+    "cable": "GLB/Cable.glb",
+    "cable_long": "GLB/Cable Long.glb",
+    "door": "GLB/Door.glb",
+    "light_square": "GLB/Light Square.glb",
+    "lever": "GLB/Lever.glb",
+    "rail": "GLB/Rail.glb",
+    "support": "GLB/Support.glb",
+    "support_short": "GLB/Support Short.glb",
+    "computer": "GLB/Computer.glb",
+    "computer_large": "GLB/Computer Large.glb",
+    "lootbox": "GLB/Lootbox.glb",
+    "platform_4x1": "GLB/Cyberpunk Platform.glb",
+    "platform_2x2": "GLB/Cyberpunk Platform-dHymLbsOMY.glb",
+    "platform_4x2": "GLB/Cyberpunk Platform-J3AJSwqmBJ.glb",
+    "platform_4x4": "GLB/Cyberpunk Platform-ctQ5CDmraQ.glb",
+    "turret_cannon": "GLB/Turret Cannon.glb",
+    "turret_gun": "GLB/Turret Gun.glb",
+    "turret_gun_dbl": "GLB/Turret Gun-hThPXDCbwl.glb",
+    "turret_teleporter": "GLB/Turret Teleporter.glb",
+    "pickup_health": "GLB/Pickup Health.glb",
+    "pickup_heart": "GLB/Pickup Heart.glb",
+    "pickup_tank": "GLB/Pickup Tank.glb",
+    "collectible_gear": "GLB/Collectible Gear.glb",
+    "collectible_board": "GLB/Collectible Board.glb"
+  },
+  "tree": {
+    "neem": null,
+    "palm": null,
+    "pine": null
+  },
+  "map": {
+    "sea_keep": "assets/models/maps/sea_keep_lonely_watcher.glb"
+  }
+}

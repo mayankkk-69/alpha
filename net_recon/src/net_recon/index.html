@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Animated Login</title>
+  <style>
+    /* Reset and base styles */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1e3c72, #2a52be);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .login-container {
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 15px;
+      padding: 40px;
+      width: 350px;
+      backdrop-filter: blur(10px);
+
+    .login-container {
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 15px;
+      padding: 40px;
+      width: 350px;
+      backdrop-filter: blur(10px);
+    .login-container {
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 15px;
+      padding: 40px;
+      width: 350px;
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 15px;
+      padding: 40px;
+      width: 350px;
+      backdrop-filter: blur(10px);
+      border-radius: 15px;
+      padding: 40px;
+      width: 350px;
+      backdrop-filter: blur(10px);
+      width: 350px;
+      backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      animation: fadeIn 1s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+      animation: fadeIn 1s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+      to { opacity: 1; transform: scale(1); }
+    }
+
+
+    .login-container h2 {
+      text-align: center;
+      color: white;
+      margin-bottom: 30px;
+      font-size: 24px;
+      animation: float 2s ease-in-out infinite;
+      color: white;
+      margin-bottom: 30px;
+      font-size: 24px;
+      animation: float 2s ease-in-out infinite;
+      margin-bottom: 30px;
+      font-size: 24px;
+      animation: float 2s ease-in-out infinite;
+      font-size: 24px;
+      animation: float 2s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: #fff;
+      font-size: 14px;
+      animation: labelFade 1s ease-out;
+    }
+
+    @keyframes labelFade {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      padding: 12px 15px;
+      border: none;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      outline: none;
+      transition: all 0.3s ease;
+    }
+
+    input[type="text"]:focus,
+    input[type="password"]:focus {
+      background: rgba(255, 255, 255, 0.4);
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+      animation: glow 1s infinite alternate;
+    }
+
+    @keyframes glow {
+      from { box-shadow: 0 0 5px rgba(255, 255, 255, 0.3); }
+      to { box-shadow: 0 0 15px rgba(255, 255, 255, 0.6); }
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(45deg, #ff6b6b, #f6d365);
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    button:hover {
+      background: linear-gradient(45deg, #ff8e53, #ff6b6b);
+      box-shadow: 0 0 15px rgba(255, 107, 107, 0.5);
+    }
+
+    .forgot-password {
+      text-align: center;
+      margin-top: 15px;
+      font-size: 14px;
+      color: #fff;
+      opacity: 0.8;
+      transition: opacity 0.3s ease;
+    }
+
+    .forgot-password a {
+      color: #ffd700;
+      text-decoration: none;
+    }
+
+    .forgot-password a:hover {
+      text-decoration: underline;
+    }
+
+    .success-message {
+      display: none;
+      margin-top: 20px;
+      padding: 15px;
+      background: rgba(0, 255, 0, 0.1);
+      border: 2px solid #00ff00;
+      border-radius: 8px;
+      color: #00ff00;
+      animation: successFade 1s ease-out forwards;
+    }
+
+    @keyframes successFade {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .loading-spinner {
+      display: none;
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    .loading-spinner span {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      background: #fff;
+      border-radius: 50%;
+      margin: 4px;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <h2>Login</h2>
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="id">ID</label>
+        <input type="text" id="id" placeholder="Enter your ID" required />
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Enter your password" required />
+      </div>
+      <button type="submit">Login</button>
+      <div class="forgot-password">
+        <a href="#">Forgot Password?</a>
+      </div>
+    </form>
+    <div class="success-message" id="successMessage">Login successful! 🎉</div>
+    <div class="loading-spinner" id="loadingSpinner">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('loginForm');
+    const successMessage = document.getElementById('successMessage');
+    const loadingSpinner = document.getElementById('loadingSpinner');
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const id = document.getElementById('id').value;
+      const password = document.getElementById('password').value;
+
+      if (id && password) {
+        // Simulate API call
+        loadingSpinner.style.display = 'block';
+        successMessage.style.display = 'none';
+        setTimeout(() => {
+          loadingSpinner.style.display = 'none';
+          successMessage.style.display = 'block';
+        }, 1500);
+      } else {
+        alert('Please fill in all fields.');
+      }
+    });
+  </script>
+</body>
+</html>
