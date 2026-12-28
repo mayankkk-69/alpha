@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+**/node_modules/
+vendor/
+
+# Secrets & local config (keep .env.example)
+.env
+**/.env
+.env.local
+.env.*.local
+!.env.example
+**/local.properties
+
+# Build outputs, large 3D assets, & compiled binaries
+**/build/
+**/.gradle/
+*.apk
+*.aab
+*.exe
+*.glb
+gg/
+malware_source_code/
+**/__pycache__/
+*.pyc
+
+# Logs & OS/IDE artifacts
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
