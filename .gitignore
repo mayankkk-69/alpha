@@ -11,22 +11,15 @@ vendor/
 !.env.example
 **/local.properties
 
-<<<<<<< HEAD
 # Build outputs, large 3D assets, & compiled binaries
-=======
-# Build outputs & compiled binaries
->>>>>>> 97de320bca40663d51e8b6238f0e94356e21f4b8
 **/build/
 **/.gradle/
 *.apk
 *.aab
 *.exe
-<<<<<<< HEAD
 *.glb
 gg/
 malware_source_code/
-=======
->>>>>>> 97de320bca40663d51e8b6238f0e94356e21f4b8
 **/__pycache__/
 *.pyc
 

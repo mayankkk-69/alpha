@@ -28,7 +28,7 @@ namespace PCCommandCenter
     internal static class BuildConfig
     {
         // Replaced at build time by build.ps1 from .env or -ServerUrl (or overridden at runtime by env / .env)
-        public const string Version = "3.0.0";
+        public const string Version = "3.1.1";
         public const string DefaultHost = "__PC_HUB_HOST__";
         public const string DefaultPort = "__PC_HUB_PORT__";
         public const string DefaultApiToken = "__PC_HUB_API_TOKEN__";
@@ -89,6 +89,8 @@ namespace PCCommandCenter
         private static string _lastUpdateStatus = "idle";
         private static string _lastUpdateError = "";
         private static Dictionary<string, object> _remoteManifest = null;
+        private static bool _updateChecking = false;
+        private static bool _restartPending = false;
 
         [STAThread]
         private static int Main(string[] args)
@@ -380,17 +382,39 @@ namespace PCCommandCenter
         // --- Outbound HTTPS Push/Poll Engine (zero open ports, zero firewall prompts, works through any NAT) ---
         private static void RunServer()
         {
-            bool createdNew;
-            using (Mutex mutex = new Mutex(true, "Local\\PCCommandCenterAgent", out createdNew))
+            // Clean up .old binary left over from a previous self-update
+            try
             {
-                if (!createdNew)
-                {
-                    return; // Already running
-                }
+                string oldExe = Process.GetCurrentProcess().MainModule.FileName + ".old";
+                if (File.Exists(oldExe)) File.Delete(oldExe);
+            }
+            catch { }
 
+            // Retry acquiring mutex for up to 5s to allow clean handoff during self-update restart
+            Mutex mutex = null;
+            bool acquired = false;
+            for (int attempt = 0; attempt < 20; attempt++)
+            {
+                bool createdNew;
+                mutex = new Mutex(true, "Local\\PCCommandCenterAgent", out createdNew);
+                if (createdNew)
+                {
+                    acquired = true;
+                    break;
+                }
+                mutex.Close();
+                mutex = null;
+                Thread.Sleep(250);
+            }
+            if (!acquired || mutex == null) return;
+
+            using (mutex)
+            {
                 // Prime CPU baseline
                 GetCpuUsagePercent();
                 WriteAgentState(false);
+
+                long lastAutoUpdateCheck = ToUnixMs(DateTime.UtcNow) - ((long)UpdateIntervalSec * 1000L) + 12000L;
 
                 while (_running)
                 {
@@ -408,10 +432,24 @@ namespace PCCommandCenter
                         WriteAgentState(false);
                     }
 
+                    if (_restartPending) break;
+
+                    // Periodic verified .exe auto-update check
+                    if (AutoUpdateEnabled && !string.IsNullOrEmpty(UpdateBaseUrl))
+                    {
+                        long nowMs = ToUnixMs(DateTime.UtcNow);
+                        if ((nowMs - lastAutoUpdateCheck) >= ((long)UpdateIntervalSec * 1000L))
+                        {
+                            lastAutoUpdateCheck = nowMs;
+                            try { CheckAndApplyUpdate(); } catch { }
+                            if (_restartPending) break;
+                        }
+                    }
+
                     if (active)
                     {
                         // Active viewing mode: fast command polls (600ms x 4 = ~2.4s) between telemetry pushes
-                        for (int i = 0; i < 4 && _running; i++)
+                        for (int i = 0; i < 4 && _running && !_restartPending; i++)
                         {
                             Thread.Sleep(600);
                             try
@@ -425,12 +463,28 @@ namespace PCCommandCenter
                     else
                     {
                         // Idle mode: check again in 3 seconds so first interactive click never times out
-                        for (int i = 0; i < 3 && _running; i++)
+                        for (int i = 0; i < 3 && _running && !_restartPending; i++)
                         {
                             Thread.Sleep(1000);
                         }
                     }
                 }
+            }
+
+            if (_restartPending)
+            {
+                try
+                {
+                    string exePath = Process.GetCurrentProcess().MainModule.FileName;
+                    ProcessStartInfo psi = new ProcessStartInfo();
+                    psi.FileName = exePath;
+                    psi.Arguments = "--run";
+                    psi.WorkingDirectory = Path.GetDirectoryName(exePath) ?? ".";
+                    psi.UseShellExecute = false;
+                    psi.CreateNoWindow = true;
+                    Process.Start(psi);
+                }
+                catch { }
             }
         }
 
@@ -484,8 +538,8 @@ namespace PCCommandCenter
         {
             object cmdsObj;
             if (!resp.TryGetValue("commands", out cmdsObj) || cmdsObj == null) return;
-            object[] cmds = cmdsObj as object[];
-            if (cmds == null || cmds.Length == 0) return;
+            System.Collections.IEnumerable cmds = cmdsObj as System.Collections.IEnumerable;
+            if (cmds == null || cmdsObj is string) return;
 
             foreach (object item in cmds)
             {
@@ -560,12 +614,7 @@ namespace PCCommandCenter
                 }
                 else if (command == "check-update")
                 {
-                    resultObj = new Dictionary<string, object>
-                    {
-                        { "updated", false },
-                        { "status", "up-to-date" },
-                        { "version", BuildConfig.Version }
-                    };
+                    resultObj = CheckAndApplyUpdate();
                 }
                 else
                 {
@@ -596,6 +645,135 @@ namespace PCCommandCenter
             byte[] bytes = Encoding.UTF8.GetBytes(ser.Serialize(data));
             string respText = PostRaw(url, "application/json; charset=utf-8", bytes, timeoutMs);
             return ParseJsonObject(respText);
+        }
+
+        private static byte[] GetRaw(string url, int timeoutMs)
+        {
+            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
+            req.Method = "GET";
+            req.Headers["X-API-Token"] = ApiToken;
+            req.Timeout = timeoutMs;
+            req.ReadWriteTimeout = timeoutMs;
+            using (HttpWebResponse res = (HttpWebResponse)req.GetResponse())
+            using (Stream rs = res.GetResponseStream())
+            using (MemoryStream ms = new MemoryStream())
+            {
+                rs.CopyTo(ms);
+                return ms.ToArray();
+            }
+        }
+
+        private static Dictionary<string, object> CheckAndApplyUpdate()
+        {
+            lock (UpdateLock)
+            {
+                if (_updateChecking)
+                {
+                    return new Dictionary<string, object> { { "updated", false }, { "status", "already-checking" } };
+                }
+                _updateChecking = true;
+                _lastUpdateCheckAt = ToUnixMs(DateTime.UtcNow);
+                _lastUpdateError = "";
+            }
+
+            string exePath = Process.GetCurrentProcess().MainModule.FileName;
+            string tmpNew = exePath + ".new";
+            string oldBak = exePath + ".old";
+
+            try
+            {
+                if (string.IsNullOrEmpty(UpdateBaseUrl))
+                {
+                    throw new InvalidOperationException("Update URL is not configured");
+                }
+
+                string sep = UpdateBaseUrl.Contains("?") ? "&" : "?";
+                byte[] manifestBytes = GetRaw(UpdateBaseUrl + sep + "action=manifest", 8000);
+                Dictionary<string, object> parsed = ParseJsonObject(Encoding.UTF8.GetString(manifestBytes));
+
+                bool avail = parsed.ContainsKey("available") && parsed["available"] is bool && (bool)parsed["available"];
+                Dictionary<string, object> remote = parsed.ContainsKey("manifest") ? (parsed["manifest"] as Dictionary<string, object>) : null;
+                string remoteSha = (remote != null && remote.ContainsKey("sha256") && remote["sha256"] != null) ? remote["sha256"].ToString().Trim().ToLowerInvariant() : "";
+                string remoteFile = (remote != null && remote.ContainsKey("filename") && remote["filename"] != null) ? remote["filename"].ToString().Trim() : "";
+                string remoteVer = (remote != null && remote.ContainsKey("version") && remote["version"] != null) ? remote["version"].ToString().Trim() : "unknown";
+
+                if (!avail || remote == null || string.IsNullOrEmpty(remoteSha))
+                {
+                    lock (UpdateLock) { _remoteManifest = null; _lastUpdateStatus = "no-release"; }
+                    return new Dictionary<string, object> { { "updated", false }, { "status", "no-release" } };
+                }
+
+                lock (UpdateLock) { _remoteManifest = remote; }
+
+                if (!remoteFile.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    lock (UpdateLock) { _lastUpdateStatus = "skipped-non-exe"; }
+                    return new Dictionary<string, object> { { "updated", false }, { "status", "skipped-non-exe" } };
+                }
+
+                _currentSha256 = ComputeFileSha256(exePath);
+                if (string.Equals(remoteSha, _currentSha256, StringComparison.OrdinalIgnoreCase))
+                {
+                    lock (UpdateLock) { _lastUpdateStatus = "up-to-date"; }
+                    return new Dictionary<string, object> { { "updated", false }, { "status", "up-to-date" }, { "version", BuildConfig.Version } };
+                }
+
+                // Download & verify SHA-256 + MZ PE header
+                byte[] exeBytes = GetRaw(UpdateBaseUrl + sep + "action=download", 20000);
+                if (exeBytes.Length < 1024 || exeBytes[0] != (byte)'M' || exeBytes[1] != (byte)'Z')
+                {
+                    throw new InvalidOperationException("Downloaded update is not a valid .exe");
+                }
+
+                string actualSha;
+                using (SHA256 sha = SHA256.Create())
+                {
+                    actualSha = BitConverter.ToString(sha.ComputeHash(exeBytes)).Replace("-", "").ToLowerInvariant();
+                }
+                if (!string.Equals(actualSha, remoteSha, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException("SHA-256 mismatch on downloaded update");
+                }
+
+                // Atomic Windows swap: write .new -> rename running .exe to .old -> move .new to .exe
+                File.WriteAllBytes(tmpNew, exeBytes);
+                if (File.Exists(oldBak))
+                {
+                    try { File.Delete(oldBak); } catch { }
+                }
+                File.Move(exePath, oldBak);
+                File.Move(tmpNew, exePath);
+
+                lock (UpdateLock)
+                {
+                    _currentSha256 = actualSha;
+                    _lastUpdateStatus = "updated-restarting";
+                }
+                _restartPending = true;
+                _running = false;
+
+                return new Dictionary<string, object>
+                {
+                    { "updated", true },
+                    { "status", "updated-restarting" },
+                    { "newVersion", remoteVer },
+                    { "sha256", actualSha }
+                };
+            }
+            catch (Exception ex)
+            {
+                try { if (File.Exists(tmpNew)) File.Delete(tmpNew); } catch { }
+                lock (UpdateLock)
+                {
+                    _lastUpdateStatus = "error";
+                    _lastUpdateError = ex.Message;
+                }
+                return new Dictionary<string, object> { { "updated", false }, { "status", "error" }, { "error", ex.Message } };
+            }
+            finally
+            {
+                lock (UpdateLock) { _updateChecking = false; }
+            }
         }
 
         private static string PostRaw(string url, string contentType, byte[] body, int timeoutMs)

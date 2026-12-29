@@ -44,7 +44,9 @@ function Load-DotEnv([string]$Path, [hashtable]$Map) {
 }
 
 $envMap = @{}
-Load-DotEnv (Join-Path (Split-Path $ScriptDir -Parent) '.env') $envMap
+$rootDir = Split-Path $ScriptDir -Parent
+Load-DotEnv (Join-Path $rootDir '.env') $envMap
+Load-DotEnv (Join-Path (Join-Path $rootDir 'frontend') '.env') $envMap
 Load-DotEnv (Join-Path $ScriptDir '.env') $envMap
 
 function Get-Val([string]$Override, [string]$Key, [string]$Fallback) {

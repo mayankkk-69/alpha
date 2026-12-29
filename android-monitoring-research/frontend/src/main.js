@@ -404,7 +404,7 @@ function renderShell() {
       <div class="preview-shell">
         <div class="preview-head">
           <div>
-            <h3 class="preview-title">Agent Auto-Update (pc-hub.js)</h3>
+            <h3 class="preview-title">Agent Auto-Update (pc-hub.exe)</h3>
             <div class="kpi-sub" id="updateBadge">Loading agent version...</div>
           </div>
           <div class="toolbar">
@@ -419,11 +419,11 @@ function renderShell() {
 
         <form class="update-form" id="uploadReleaseForm">
           <label class="field">
-            <span>Upload New <code>pc-hub.js</code> Release</span>
-            <input type="file" id="releaseFile" accept=".js" class="input" required />
+            <span>Upload New <code>pc-hub.exe</code> Release</span>
+            <input type="file" id="releaseFile" accept=".exe" class="input" required />
           </label>
           <div class="toolbar">
-            <input type="text" id="releaseVersion" class="input" placeholder="Version (auto-detected if blank)" aria-label="Version label" />
+            <input type="text" id="releaseVersion" class="input" placeholder="Version (e.g. 3.1.1, optional)" aria-label="Version label" />
             <input type="text" id="releaseNotes" class="input" placeholder="Release notes (optional)..." aria-label="Release notes" />
           </div>
           <button type="submit" class="btn btn-primary" id="uploadReleaseBtn">Upload &amp; Push Update to All Devices</button>
@@ -1227,22 +1227,15 @@ function renderUpdatePanel() {
 
   const otherBox = document.getElementById('otherDevicesBox');
   if (otherBox) {
-    const lanIp =
-      (state.system?.ips || []).find((i) => /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[01])\./.test(i.address))
-        ?.address || window.location.hostname;
-    const feedUrl = new URL('update.php', window.location.href).href.replace(
-      /^(https?:\/\/)(localhost|127\.0\.0\.1)/i,
-      `$1${lanIp}`
-    );
-    const runCmd = `PC_HUB_UPDATE_URL="${feedUrl}" node pc-hub.js`;
+    const feedUrl = new URL('update.php', window.location.href).href;
     otherBox.innerHTML = `
       <div class="kv-item">
-        <span class="kv-key">Other Devices Feed URL</span>
+        <span class="kv-key">Update Feed URL</span>
         <button type="button" class="copy-chip" data-copy="${escapeHtml(feedUrl)}" title="Copy Update Feed URL">${escapeHtml(feedUrl)}</button>
       </div>
       <div class="kv-item">
-        <span class="kv-key">Run on Other Devices</span>
-        <button type="button" class="copy-chip" data-copy="${escapeHtml(runCmd)}" title="Copy command for other PCs">Copy Command</button>
+        <span class="kv-key">All Connected PCs</span>
+        <span class="kv-val">Auto-check &amp; self-update every ${escapeHtml(st.intervalSec || 60)}s (SHA-256 verified)</span>
       </div>
     `;
   }
@@ -1573,17 +1566,12 @@ function bindEvents() {
     }
   });
 
-  const localUpdateUrl = new URL('update.php', window.location.href).href.replace(
-    /^http:\/\/localhost/i,
-    'http://127.0.0.1'
-  );
-
   document.getElementById('checkUpdateBtn').addEventListener('click', async () => {
     try {
-      const res = await triggerUpdateCheck(localUpdateUrl);
+      const res = await triggerUpdateCheck();
       if (res.updated) {
         showToast(`Updating to v${res.newVersion} — restarting agent...`);
-        setTimeout(refreshAll, 2500);
+        setTimeout(refreshAll, 3500);
       } else if (res.status === 'error') {
         showToast(`Update check failed: ${res.error}`);
       } else {
@@ -1610,17 +1598,17 @@ function bindEvents() {
       const up = await uploadNewRelease(file, verInput.value.trim(), notesInput.value.trim());
       state.uploadedManifest = up.manifest;
       renderUpdatePanel();
-      showToast(`Uploaded v${up.manifest.version}. Triggering agent update...`);
+      showToast(`Uploaded v${up.manifest.version}. Triggering update on active PC (other PCs auto-update within 60s)...`);
 
-      const res = await triggerUpdateCheck(localUpdateUrl);
+      const res = await triggerUpdateCheck();
       if (res.updated) {
         showToast(`Agent updated to v${res.newVersion} & restarting...`);
         fileInput.value = '';
         verInput.value = '';
         notesInput.value = '';
-        setTimeout(refreshAll, 2500);
+        setTimeout(refreshAll, 3500);
       } else if (res.status === 'up-to-date') {
-        showToast('Uploaded file matches currently running pc-hub.js');
+        showToast('Uploaded file matches currently running pc-hub.exe');
       } else if (res.status === 'error') {
         showToast(`Uploaded, but agent update failed: ${res.error}`);
       }
@@ -1629,7 +1617,7 @@ function bindEvents() {
       showToast(`Upload failed: ${err.message}`);
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Upload & Auto-Update';
+      btn.textContent = 'Upload & Push Update to All Devices';
     }
   });
 

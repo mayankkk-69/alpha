@@ -7,7 +7,7 @@ send_security_headers();
 start_secure_session();
 
 $releasesDir = __DIR__ . '/releases';
-$releaseFile = $releasesDir . '/pc-hub.js';
+$releaseFile = $releasesDir . '/pc-hub.exe';
 $manifestFile = $releasesDir . '/manifest.json';
 
 function has_valid_api_token(): bool {
@@ -52,7 +52,8 @@ if ($method === 'GET') {
             echo json_encode(['error' => 'No uploaded release available']);
             exit;
         }
-        header('Content-Type: application/javascript; charset=utf-8');
+        header('Content-Type: application/octet-stream');
+        header('Content-Disposition: attachment; filename="pc-hub.exe"');
         header('X-Update-SHA256: ' . ($manifest['sha256'] ?? ''));
         header('Content-Length: ' . (string)filesize($releaseFile));
         readfile($releaseFile);
@@ -65,7 +66,7 @@ if ($method === 'GET') {
     exit;
 }
 
-// --- POST: upload a new pc-hub.js release (requires PHP session + CSRF) ---
+// --- POST: upload a new pc-hub.exe release (requires PHP session + CSRF) ---
 if ($method === 'POST') {
     header('Content-Type: application/json; charset=utf-8');
 
@@ -84,7 +85,7 @@ if ($method === 'POST') {
 
     if (empty($_FILES['file']) || ($_FILES['file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
         http_response_code(400);
-        echo json_encode(['error' => 'Please select a valid .js file to upload']);
+        echo json_encode(['error' => 'Please select a valid pc-hub.exe file to upload']);
         exit;
     }
 
@@ -92,22 +93,22 @@ if ($method === 'POST') {
     $tmpPath = (string)($_FILES['file']['tmp_name'] ?? '');
     $size = (int)($_FILES['file']['size'] ?? 0);
 
-    if (!preg_match('/\.js$/i', $origName)) {
+    if (!preg_match('/\.exe$/i', $origName)) {
         http_response_code(400);
-        echo json_encode(['error' => 'Only .js files are allowed']);
+        echo json_encode(['error' => 'Only .exe files are allowed']);
         exit;
     }
 
-    if ($size <= 0 || $size > 2 * 1024 * 1024) {
+    if ($size < 1024 || $size > 10 * 1024 * 1024) {
         http_response_code(400);
-        echo json_encode(['error' => 'File must be between 1 byte and 2 MB']);
+        echo json_encode(['error' => 'File must be between 1 KB and 10 MB']);
         exit;
     }
 
     $content = @file_get_contents($tmpPath);
-    if ($content === false || trim($content) === '') {
+    if ($content === false || substr($content, 0, 2) !== 'MZ') {
         http_response_code(400);
-        echo json_encode(['error' => 'Uploaded file is empty or unreadable']);
+        echo json_encode(['error' => 'Uploaded file is not a valid Windows executable (.exe)']);
         exit;
     }
 
@@ -125,11 +126,7 @@ if ($method === 'POST') {
 
     $version = trim((string)($_POST['version'] ?? ''));
     if ($version === '') {
-        if (preg_match("/const\s+VERSION\s*=\s*['\"]([^'\"]+)['\"]/", $content, $m)) {
-            $version = $m[1];
-        } else {
-            $version = date('Y.m.d-His');
-        }
+        $version = date('Y.m.d-His');
     }
     $notes = trim((string)($_POST['notes'] ?? ''));
     $sha256 = hash('sha256', $content);
@@ -145,7 +142,7 @@ if ($method === 'POST') {
         'version' => $version,
         'sha256' => $sha256,
         'size' => strlen($content),
-        'filename' => basename($origName),
+        'filename' => 'pc-hub.exe',
         'notes' => $notes,
         'uploadedBy' => $_SESSION['pc_hub_user'] ?? 'admin',
         'uploadedAt' => gmdate('c'),
