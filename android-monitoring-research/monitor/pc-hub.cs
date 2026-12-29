@@ -424,8 +424,8 @@ namespace PCCommandCenter
                     }
                     else
                     {
-                        // Idle mode: check again in 10 seconds
-                        for (int i = 0; i < 10 && _running; i++)
+                        // Idle mode: check again in 3 seconds so first interactive click never times out
+                        for (int i = 0; i < 3 && _running; i++)
                         {
                             Thread.Sleep(1000);
                         }
@@ -513,7 +513,14 @@ namespace PCCommandCenter
                     byte[] jpeg = CapturePreviewJpeg(
                         pidObj != null ? pidObj.ToString() : "screen",
                         hwndObj != null ? hwndObj.ToString() : "");
-                    PostRaw(string.Format("{0}?action=result&id={1}&status=done", AgentApiUrl, cmdId), "image/jpeg", jpeg, 12000);
+                    JavaScriptSerializer imgSer = new JavaScriptSerializer();
+                    imgSer.MaxJsonLength = 8 * 1024 * 1024;
+                    byte[] imgJson = Encoding.UTF8.GetBytes(imgSer.Serialize(new Dictionary<string, object>
+                    {
+                        { "imageBase64", Convert.ToBase64String(jpeg) },
+                        { "mime", "image/jpeg" }
+                    }));
+                    PostRaw(string.Format("{0}?action=result&id={1}&status=done", AgentApiUrl, cmdId), "application/json; charset=utf-8", imgJson, 12000);
                     return;
                 }
 

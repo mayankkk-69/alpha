@@ -156,7 +156,7 @@ if ($pdo instanceof PDO && $dev && !empty($dev['telemetry_json'])) {
     ]);
     $cmdId = (int)$pdo->lastInsertId();
 
-    $deadline = microtime(true) + ($route === 'preview' ? 8.0 : 9.0);
+    $deadline = microtime(true) + 12.0;
     $pollStmt = $pdo->prepare(
         'SELECT `status`, `result_json`, `result_blob`, `result_mime`
          FROM `device_commands` WHERE `id` = :id LIMIT 1'

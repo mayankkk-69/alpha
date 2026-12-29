@@ -192,6 +192,26 @@ try {
             $stmt->bindValue(':id', $cmdId, PDO::PARAM_INT);
             $stmt->execute();
         } else {
+            $decoded = json_decode($rawBody, true);
+            if ($status === 'done' && is_array($decoded) && !empty($decoded['imageBase64']) && is_string($decoded['imageBase64'])) {
+                $bin = base64_decode($decoded['imageBase64'], true);
+                if ($bin !== false) {
+                    $mime = !empty($decoded['mime']) && is_string($decoded['mime']) ? $decoded['mime'] : 'image/jpeg';
+                    $stmt = $pdo->prepare(
+                        'UPDATE `device_commands`
+                         SET `status` = :s, `result_blob` = :b, `result_mime` = :m, `completed_at` = NOW()
+                         WHERE `id` = :id'
+                    );
+                    $stmt->bindValue(':s', $status);
+                    $stmt->bindValue(':b', $bin, PDO::PARAM_LOB);
+                    $stmt->bindValue(':m', $mime);
+                    $stmt->bindValue(':id', $cmdId, PDO::PARAM_INT);
+                    $stmt->execute();
+                    echo json_encode(['ok' => true, 'id' => $cmdId]);
+                    exit;
+                }
+            }
+
             $stmt = $pdo->prepare(
                 'UPDATE `device_commands`
                  SET `status` = :s, `result_json` = :j, `result_mime` = \'application/json; charset=utf-8\', `completed_at` = NOW()
