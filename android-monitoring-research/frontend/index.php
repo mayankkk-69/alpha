@@ -49,11 +49,11 @@ $csrfToken = $_SESSION['csrf_token'] ?? '';
 $currentUser = $_SESSION['pc_hub_user'] ?? '';
 $apiProxy = 'api.php';
 ?><!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark light" />
+    <meta name="color-scheme" content="light" />
     <link rel="icon" type="image/svg+xml" href="public/favicon.svg" />
     <link rel="stylesheet" href="src/style.css?v=<?= filemtime(__DIR__ . '/src/style.css') ?>" />
     <title>PC Command Center</title>

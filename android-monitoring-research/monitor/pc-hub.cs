@@ -28,7 +28,7 @@ namespace PCCommandCenter
     internal static class BuildConfig
     {
         // Replaced at build time by build.ps1 from .env or -ServerUrl (or overridden at runtime by env / .env)
-        public const string Version = "3.1.1";
+        public const string Version = "3.1.2";
         public const string DefaultHost = "__PC_HUB_HOST__";
         public const string DefaultPort = "__PC_HUB_PORT__";
         public const string DefaultApiToken = "__PC_HUB_API_TOKEN__";
@@ -625,6 +625,11 @@ namespace PCCommandCenter
                 ser.MaxJsonLength = 8 * 1024 * 1024;
                 byte[] jsonBytes = Encoding.UTF8.GetBytes(ser.Serialize(resultObj));
                 PostRaw(string.Format("{0}?action=result&id={1}&status=done", AgentApiUrl, cmdId), "application/json; charset=utf-8", jsonBytes, 10000);
+                if (command == "app-action" || command == "launch-app")
+                {
+                    // Immediately push a fresh telemetry snapshot so the dashboard reflects closed/launched windows right away
+                    try { Thread.Sleep(250); PerformCloudSync(); } catch { }
+                }
             }
             catch (Exception ex)
             {

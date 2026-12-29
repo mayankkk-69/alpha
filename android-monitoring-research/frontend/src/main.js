@@ -57,7 +57,6 @@ const state = {
   online: true,
   lastError: '',
   lastUpdated: null,
-  theme: localStorage.getItem('pc-hub-theme') || 'dark',
   devices: [],
   activeDeviceKey: localStorage.getItem('pc-hub-device') || '',
   system: null,
@@ -97,14 +96,6 @@ let processTimer = null;
 let slowTimer = null;
 let previewTimer = null;
 let toastTimer = null;
-
-function applyTheme(theme) {
-  state.theme = theme;
-  document.documentElement.dataset.theme = theme;
-  localStorage.setItem('pc-hub-theme', theme);
-  const btn = document.getElementById('themeBtn');
-  if (btn) btn.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
-}
 
 function showToast(msg) {
   const el = document.getElementById('toast');
@@ -146,7 +137,6 @@ function renderShell() {
           <button type="button" class="btn" id="refreshBtn">Refresh</button>
           <button type="button" class="btn btn-active" id="openUpdateModalBtn">Update Agent</button>
           <button type="button" class="btn" id="openPassModalBtn">Password</button>
-          <button type="button" class="btn" id="themeBtn">Light Mode</button>
           ${
             window.PC_HUB_CONFIG?.logoutAction
               ? `<form method="post" action="${escapeHtml(window.PC_HUB_CONFIG.logoutAction)}" style="display:inline">
@@ -1065,9 +1055,13 @@ async function runAppAction(pid, action, label = '', hwnd = '') {
   try {
     await controlApp(Number(pid), action, hwnd);
     showToast(`Sent "${action}" to ${label || 'PID ' + pid}`);
-    setTimeout(refreshApps, 600);
+    if ((action === 'close' || action === 'kill') && state.preview.open && String(state.preview.pid) === String(pid)) {
+      closePreviewModal();
+    }
+    setTimeout(refreshApps, 500);
+    setTimeout(refreshApps, 1600);
     if (state.preview.open && String(state.preview.pid) === String(pid) && action !== 'close' && action !== 'kill') {
-      setTimeout(fetchPreviewFrame, 450);
+      setTimeout(fetchPreviewFrame, 350);
     }
   } catch (err) {
     showToast(`Action failed: ${err.message}`);
@@ -1105,6 +1099,16 @@ async function fetchPreviewFrame() {
     errEl.textContent = err.message;
     errEl.classList.remove('hidden');
     metaEl.textContent = state.preview.pid === 'screen' ? 'Full Desktop' : `PID ${state.preview.pid}`;
+    if (/no visible window/i.test(err.message)) {
+      state.preview.paused = true;
+      clearInterval(previewTimer);
+      const pauseBtn = document.getElementById('previewPauseBtn');
+      if (pauseBtn) {
+        pauseBtn.textContent = 'Resume';
+        pauseBtn.classList.add('btn-active');
+      }
+      refreshApps();
+    }
   } finally {
     state.preview.loading = false;
   }
@@ -1341,10 +1345,6 @@ function bindEvents() {
 
   document.getElementById('retryBtn').addEventListener('click', () => {
     refreshAll();
-  });
-
-  document.getElementById('themeBtn').addEventListener('click', () => {
-    applyTheme(state.theme === 'dark' ? 'light' : 'dark');
   });
 
   document.getElementById('refreshDisksBtn').addEventListener('click', async () => {
@@ -1681,7 +1681,6 @@ function bindEvents() {
 
 // Init
 renderShell();
-applyTheme(state.theme);
 bindEvents();
 setInterval(() => {
   if (!state.paused) refreshDevices();
