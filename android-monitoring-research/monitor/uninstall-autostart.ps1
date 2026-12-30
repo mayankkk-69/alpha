@@ -5,7 +5,10 @@ $ErrorActionPreference = 'Continue'
 
 $RunKey   = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $RunValue = 'PCCommandCenterAgent'
-$InstallDir = Join-Path $env:LOCALAPPDATA 'PCCommandCenter'
+$InstallDirs = @(
+    (Join-Path $env:ProgramData 'PCCommandCenter'),
+    (Join-Path $env:LOCALAPPDATA 'PCCommandCenter')
+)
 
 if (Get-ItemProperty -Path $RunKey -Name $RunValue -ErrorAction SilentlyContinue) {
     Remove-ItemProperty -Path $RunKey -Name $RunValue -Force -ErrorAction SilentlyContinue
@@ -27,9 +30,11 @@ foreach ($p in $legacyNode) {
     Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue
 }
 
-if (Test-Path $InstallDir) {
-    Remove-Item -Path $InstallDir -Recurse -Force -ErrorAction SilentlyContinue
-    Write-Host "Removed $InstallDir." -ForegroundColor Green
+foreach ($dir in $InstallDirs) {
+    if (Test-Path $dir) {
+        Remove-Item -Path $dir -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Host "Removed $dir." -ForegroundColor Green
+    }
 }
 
 Write-Host 'PC Command Center agent uninstalled.' -ForegroundColor Green

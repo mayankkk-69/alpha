@@ -13,6 +13,10 @@ monitor/*.bak
 monitor/*.new
 monitor/*.log
 monitor/__pycache__/
+android-agent/build/
+android-agent/*.apk
+android-agent/*.keystore
+android-agent/*.idsig
 agent.json
 
 # Dependencies

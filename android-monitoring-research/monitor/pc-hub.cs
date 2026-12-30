@@ -28,7 +28,7 @@ namespace PCCommandCenter
     internal static class BuildConfig
     {
         // Replaced at build time by build.ps1 from .env or -ServerUrl (or overridden at runtime by env / .env)
-        public const string Version = "3.1.2";
+        public const string Version = "3.1.4";
         public const string DefaultHost = "__PC_HUB_HOST__";
         public const string DefaultPort = "__PC_HUB_PORT__";
         public const string DefaultApiToken = "__PC_HUB_API_TOKEN__";
@@ -100,7 +100,7 @@ namespace PCCommandCenter
 
             string mode = args.Length > 0 ? (args[0] ?? "").Trim().ToLowerInvariant() : "";
             string exePath = Process.GetCurrentProcess().MainModule.FileName;
-            string installDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppFolderName);
+            string installDir = ResolveInstallDir();
             string installedExe = Path.Combine(installDir, ExeName);
 
             if (mode == "--uninstall" || mode == "/uninstall")
@@ -270,10 +270,32 @@ namespace PCCommandCenter
             return false;
         }
 
+        private static string ResolveInstallDir()
+        {
+            string programDataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), AppFolderName);
+            try
+            {
+                Directory.CreateDirectory(programDataDir);
+                string probe = Path.Combine(programDataDir, ".write_test");
+                File.WriteAllText(probe, "ok");
+                File.Delete(probe);
+                return programDataDir;
+            }
+            catch
+            {
+                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppFolderName);
+            }
+        }
+
         private static string GetStateFilePath()
         {
-            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppFolderName);
-            return Path.Combine(dir, StateFileName);
+            string exeDir = Path.GetDirectoryName(Process.GetCurrentProcess().MainModule.FileName);
+            if (!string.IsNullOrEmpty(exeDir) &&
+                string.Equals(Path.GetFileName(exeDir), AppFolderName, StringComparison.OrdinalIgnoreCase))
+            {
+                return Path.Combine(exeDir, StateFileName);
+            }
+            return Path.Combine(ResolveInstallDir(), StateFileName);
         }
 
         private static void WriteAgentState(bool synced)
@@ -382,11 +404,42 @@ namespace PCCommandCenter
         // --- Outbound HTTPS Push/Poll Engine (zero open ports, zero firewall prompts, works through any NAT) ---
         private static void RunServer()
         {
+            string currentExe = Process.GetCurrentProcess().MainModule.FileName;
+
             // Clean up .old binary left over from a previous self-update
             try
             {
-                string oldExe = Process.GetCurrentProcess().MainModule.FileName + ".old";
+                string oldExe = currentExe + ".old";
                 if (File.Exists(oldExe)) File.Delete(oldExe);
+            }
+            catch { }
+
+            // One-time auto-migration: if running from old %LOCALAPPDATA%\PCCommandCenter, migrate to C:\ProgramData\PCCommandCenter
+            try
+            {
+                string legacyDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppFolderName);
+                string preferredDir = ResolveInstallDir();
+                if (!PathsEqual(legacyDir, preferredDir) &&
+                    PathsEqual(Path.GetDirectoryName(currentExe) ?? "", legacyDir))
+                {
+                    string targetExe = Path.Combine(preferredDir, ExeName);
+                    File.Copy(currentExe, targetExe, true);
+                    using (RegistryKey rk = Registry.CurrentUser.OpenSubKey(RunRegKeyPath, true))
+                    {
+                        if (rk != null)
+                        {
+                            rk.SetValue(RunRegValueName, string.Format("\"{0}\" --run", targetExe));
+                        }
+                    }
+                    ProcessStartInfo mpsi = new ProcessStartInfo();
+                    mpsi.FileName = targetExe;
+                    mpsi.Arguments = "--run";
+                    mpsi.WorkingDirectory = preferredDir;
+                    mpsi.UseShellExecute = false;
+                    mpsi.CreateNoWindow = true;
+                    Process.Start(mpsi);
+                    return;
+                }
             }
             catch { }
 

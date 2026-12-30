@@ -23,8 +23,8 @@ foreach ($p in $legacyNode) {
     Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue
 }
 
-# Copy to %LOCALAPPDATA%\PCCommandCenter and register HKCU Run entry
-$installDir  = Join-Path $env:LOCALAPPDATA 'PCCommandCenter'
+# Copy to C:\ProgramData\PCCommandCenter and register HKCU Run entry
+$installDir  = Join-Path $env:ProgramData 'PCCommandCenter'
 $installedExe = Join-Path $installDir 'pc-hub.exe'
 New-Item -ItemType Directory -Path $installDir -Force | Out-Null
 Get-Process -Name 'pc-hub' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -42,7 +42,7 @@ if ($res.ReturnValue -ne 0) {
 }
 Start-Sleep -Seconds 3
 
-$statePath = Join-Path (Join-Path $env:LOCALAPPDATA 'PCCommandCenter') 'agent.json'
+$statePath = Join-Path (Join-Path $env:ProgramData 'PCCommandCenter') 'agent.json'
 if (Test-Path $statePath) {
     $st = Get-Content -Path $statePath -Raw | ConvertFrom-Json
     if ($st.synced) {
